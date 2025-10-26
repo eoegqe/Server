@@ -1,20 +1,23 @@
 const express = require('express');
 const multer = require('multer');
-const path = require('path');
 const fs = require('fs');
+const path = require('path');
 const cors = require('cors');
-const fetch = require('node-fetch'); // for self-ping if needed
 
 const app = express();
 app.use(cors());
 
-// Ensure uploads folder exists
-const uploadDir = path.join(__dirname, 'uploads');
-if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir);
+// --------------------
+// Ensure projects folder exists
+// --------------------
+const projectsDir = path.join(__dirname, 'projects');
+if (!fs.existsSync(projectsDir)) fs.mkdirSync(projectsDir);
 
-// Multer config
+// --------------------
+// Multer configuration for project uploads
+// --------------------
 const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, uploadDir),
+  destination: (req, file, cb) => cb(null, projectsDir),
   filename: (req, file, cb) => cb(null, file.originalname)
 });
 const upload = multer({ storage });
@@ -23,36 +26,44 @@ const upload = multer({ storage });
 // Routes
 // --------------------
 
-// Upload a file
-app.post('/upload', upload.single('file'), (req, res) => {
-  if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
-  res.json({ filename: req.file.originalname, message: 'Uploaded successfully' });
+// Upload a project
+app.post('/upload-project', upload.single('project'), (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ error: 'No project uploaded' });
+    res.json({ message: 'Project uploaded successfully', filename: req.file.originalname });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error during upload' });
+  }
 });
 
-// List all uploaded files
-app.get('/files', (req, res) => {
-  fs.readdir(uploadDir, (err, files) => {
-    if (err) return res.status(500).json({ error: err.message });
-    res.json({ files });
-  });
+// List all projects
+app.get('/projects', (req, res) => {
+  try {
+    fs.readdir(projectsDir, (err, files) => {
+      if (err) return res.status(500).json({ error: err.message });
+      res.json({ projects: files });
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error during listing' });
+  }
 });
 
-// Download a file
-app.get('/files/:filename', (req, res) => {
-  const filePath = path.join(uploadDir, req.params.filename);
-  if (!fs.existsSync(filePath)) return res.status(404).json({ error: 'File not found' });
-  res.sendFile(filePath);
+// Download a project
+app.get('/projects/:name', (req, res) => {
+  try {
+    const filePath = path.join(projectsDir, req.params.name);
+    if (!fs.existsSync(filePath)) return res.status(404).json({ error: 'Project not found' });
+    res.sendFile(filePath);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error during download' });
+  }
 });
 
 // --------------------
-// Keep-alive ping (optional)
+// Start server (Railway-ready)
 // --------------------
 const PORT = process.env.PORT || 3000;
-setInterval(() => {
-  fetch(`http://localhost:${PORT}`).catch(() => {}); // prevents server from idling
-}, 5 * 60 * 1000); // every 5 minutes
-
-// --------------------
-// Start server
-// --------------------
-app.listen(PORT, () => console.log(`Open cloud server running on port ${PORT}`));
+app.listen(PORT, () => console.log(`Crash-proof cloud server running on port ${PORT}`));
