@@ -1,0 +1,19 @@
+{
+  "name": "app-creator-replit",
+  "version": "1.0.0",
+  "description": "App Creator backend + minimal frontend (Replit-ready)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  },
+  "dependencies": {
+    "archiver": "^5.3.2",
+    "body-parser": "^1.20.2",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "mongoose": "^7.5.0",
+    "multer": "^2.0.2",
+    "node-fetch": "^3.3.2"
+  }
+}
